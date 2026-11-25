@@ -15,6 +15,8 @@ typedef struct gpu_mem {
     int32_t size_clut; 
     uint16_t texpage;
     uint16_t clut_word;
+    uint8_t frames;
+    uint8_t f_swap;
     struct gpu_mem *next;
     struct gpu_mem *prev;   
     char *path;

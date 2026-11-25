@@ -18,6 +18,8 @@ typedef struct w_actor{
     bool animate;
     uint8_t anim_select;
     uint8_t relative_start_frame;
+    uint8_t texture_frame;
+    uint8_t tex_frame_counter;
 
 }ACTOR;
 

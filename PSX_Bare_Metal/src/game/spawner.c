@@ -41,6 +41,14 @@ ACTOR *create_specific_actor(uint32_t type){
             t_path = "ASSETS/SKELE.RPF";
             break;
         }
+
+        case A_TYP_FLAME :{
+            out = malloc(sizeof(ACTOR));
+            if(out){out->tick=NULL;out->animate=false;out->anim_select=0;}
+            a_path = "ASSETS/FLAME.AST";
+            t_path = "ASSETS/FLAME.RPF";
+            break;
+        }
         
         default: {
             out = malloc(sizeof(ACTOR));
@@ -54,6 +62,9 @@ ACTOR *create_specific_actor(uint32_t type){
         out->asset = NULL;
         out->texture = NULL;
         out->animation_controller = NULL;
+
+        out->tex_frame_counter=0;
+        out->texture_frame=0;
 
         out->type = type;
         out->state = 0;

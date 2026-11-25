@@ -8,14 +8,17 @@ static uint32_t ot[2][OT_SLOTS];
 static uint32_t pool[2][POOL_WORDS];    
 
 
-static TRANSFORM camera = {
-    .translation = { 0, 0, 4000 },
+TRANSFORM camera = {
+    .translation = { 0, 0, 3000 },
     .rotation    = { 4096, 0, 0, 0 },
     .scale       = { 4096, 4096, 4096 }
 };
+
+static AFFINE c_affine;
+
 static int16_t orbit_angle = 0;
 
-uint32_t ambient_light = 0x00707070;
+uint32_t ambient_light = 0x00808080;
 
 
 static DRAW_CTX draw_context;
@@ -80,6 +83,12 @@ void setup(void){
     .scale       = { 4096, 4096, 4096 }
     };
 
+    TRANSFORM flame = {
+    .translation = { 0, -256, 0},
+    .rotation    = { 0, 3250, 0, 2494 },
+    .scale       = { 4096, 4096, 4096 }
+    };
+
     create_actor (A_TYP_SKELETON, skeleton);
 
     create_actor(A_TYP_RAVEN,raven);
@@ -87,6 +96,8 @@ void setup(void){
     create_actor(A_TYP_PLAYER,character);
 
     create_actor(A_TYP_MINION,minion);
+
+    create_actor(A_TYP_FLAME,flame);
 
 }
 
@@ -121,6 +132,10 @@ void destroy_actor(ACTOR *actor){
 
     bool destroy_asset = true;
     bool destroy_texture = true;
+
+    if(actor->animation_controller){
+        free(actor->animation_controller);
+    }
 
     for (size_t i = 0; i < MAX_ACTORS; i++)
     {
@@ -211,11 +226,25 @@ static uint16_t channel_factor(const uint8_t *frames, uint8_t count, uint8_t *cu
 
 void render_actor(ACTOR *actor){
  
- 
-    AFFINE c = to_affine(&camera);
+    if(actor->texture && actor->texture->frames>0){
+
+        actor->tex_frame_counter ++;
+
+        if(actor->tex_frame_counter>actor->texture->f_swap){
+            actor->tex_frame_counter=0;
+            actor->texture_frame++;
+
+            if(actor->texture_frame==actor->texture->frames){
+                actor->texture_frame=0;
+            }
+        }
+
+    }
+
+
     AFFINE a = to_affine(&actor->actor_transform);
  
-    AFFINE base = multiply_affine(&c,&a);
+    AFFINE base = multiply_affine(&c_affine,&a);
  
     load_affine(&base);
  
@@ -223,7 +252,7 @@ void render_actor(ACTOR *actor){
     {
         draw_context.color_cmd = (0x24 << 24) | ambient_light;
         draw_context.tpage = actor->texture->texpage << 16;
-        draw_context.clut = actor->texture->clut_word << 16;
+        draw_context.clut = (actor->texture->clut_word + (actor->texture_frame << 6)) << 16;
     }
     else{
         draw_context.color_cmd = (0x20 << 24) | 0xFFFFFF;
@@ -357,6 +386,16 @@ void tick(int last_frame){
 
 
     }
+
+    c_affine = to_affine(&camera);
+
+    if(IS_INTERLACED){
+        c_affine.rotation_scale.r21 *= 2;
+        c_affine.rotation_scale.r22 *= 2;
+        c_affine.rotation_scale.r23 *= 2;
+        c_affine.translation.y      *= 2;
+    }
+
 
     start_dma_transfer(DMA_CH_OTC, &ot[second_framebuffer? 1 : 0][OT_SLOTS - 1], OT_SLOTS, DMA_STEP_BACKWARD | DMA_START | DMA_FORCE, true);
 

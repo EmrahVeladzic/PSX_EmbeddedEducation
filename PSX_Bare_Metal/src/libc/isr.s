@@ -102,5 +102,16 @@ addiu $sp, $sp, 88
 
 mfc0  $k0, $14
 nop
+
+lw    $k1, 0($k0)
+nop
+
+srl   $k1, $k1, 25
+xori  $k1, $k1, 0x25
+bnez  $k1, return_epc
+nop
+
+addiu $k0, $k0, 4
+return_epc:
 jr    $k0
 rfe

@@ -32,6 +32,8 @@ static GPU_Allocation *gpu_malloc(int32_t dest_tex, int32_t size_tex, int32_t de
         new_allc->path=NULL;
         new_allc->next=NULL;
         new_allc->prev=NULL;
+        new_allc->frames=1;
+        new_allc->f_swap=0;
         return new_allc;
     }
 
@@ -61,12 +63,15 @@ static GPU_Allocation *gpu_malloc(int32_t dest_tex, int32_t size_tex, int32_t de
     new_allc->size_tex=size_tex;
     new_allc->dest_clut=dest_clut;
     new_allc->size_clut=size_clut;
+    new_allc->frames=1;
+    new_allc->f_swap=0;
     new_allc->prev=prev;
     new_allc->next=NULL;
     new_allc->path=NULL;
     new_allc->texpage=0;
     new_allc->clut_word=0;
     prev->next=new_allc;
+
 
     return new_allc;
 
@@ -118,11 +123,13 @@ GPU_Allocation *load_texture(const char *path){
 
         uint8_t magic;
 
-        uint8_t width;
+        uint8_t anim_data;
 
-        uint8_t height;
+        uint16_t width;
 
-        uint8_t clut_c;
+        uint16_t height;
+
+        uint16_t clut_c;
 
         int32_t dest_tex;
 
@@ -140,12 +147,13 @@ GPU_Allocation *load_texture(const char *path){
 
         if(magic=='R'){
 
+            fread(&anim_data,sizeof(anim_data),1,file);
            
-            fread(&width,sizeof(magic),1,file);
+            fread(&width,sizeof(width),1,file);
 
-            fread(&height,sizeof(magic),1,file);
+            fread(&height,sizeof(height),1,file);
 
-            fread(&clut_c,sizeof(magic),1,file);
+            fread(&clut_c,sizeof(clut_c),1,file);
 
             fread(&dest_tex,sizeof(dest_tex),1,file);
 
@@ -177,6 +185,8 @@ GPU_Allocation *load_texture(const char *path){
 
                 if(new_allc){
 
+                    new_allc->frames = anim_data &0x1F;
+                    new_allc->f_swap = (1<<(anim_data>>5))-1;
                     new_allc->texpage=texpage;
                     new_allc->clut_word=clut_word;
                     new_allc->path=p_copy;

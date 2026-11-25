@@ -41,4 +41,6 @@ void submit_scene();
 
 extern uint32_t ambient_light;
 
+extern TRANSFORM camera;
+
 #endif

@@ -9,7 +9,8 @@ typedef enum actor_type : uint32_t{
     A_TYP_PLAYER = 1,
     A_TYP_RAVEN = 2,
     A_TYP_SKELETON = 3,
-    A_TYP_MINION = 4
+    A_TYP_MINION = 4,
+    A_TYP_FLAME = 5
 }ACTOR_TYPE;
 
 
