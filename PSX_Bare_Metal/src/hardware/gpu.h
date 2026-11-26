@@ -73,7 +73,8 @@ typedef enum gp0_draw_mode : uint32_t {
     GPU_BLEND_ADD_QUARTER = 0x0060,
     GPU_DITHER = 0x0200,
     GPU_DRAW_TO_DISPLAY = 0x0400,
-    GPU_TEX_DISABLE = 0x0800
+    GPU_TEX_DISABLE = 0x0800,
+    GPU_INVALID_MODE = 0xFFFF
 } GPU_DRAW_MODE;
 
 typedef enum gpu_status : uint32_t {

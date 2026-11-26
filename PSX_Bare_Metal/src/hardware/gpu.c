@@ -21,8 +21,8 @@ bool gpu_init(void){
 
     set_interrupt_channel(I_MASK_GPU,true);
 
-    GP0_DRAW_MODE(GPU_DITHER);
-    current_draw_mode = GPU_DITHER;
+    GP0_DRAW_MODE(GPU_DITHER|GPU_DRAW_TO_DISPLAY);
+    current_draw_mode = GPU_DITHER|GPU_DRAW_TO_DISPLAY;
    
 
     enable_dma_channel(DMA_CH_GPU);
@@ -94,7 +94,7 @@ void execute_sprite_draw(uint32_t command, uint32_t xy, uint32_t clut_uv, uint32
 
     GPU_WAIT_CMD_READY();
 
-    uint16_t mode = texpage|GPU_DITHER;
+    uint16_t mode = texpage|GPU_DITHER|GPU_DRAW_TO_DISPLAY;
 
     if(current_draw_mode!=mode){
         GP0_DRAW_MODE(mode);
@@ -114,8 +114,12 @@ void execute_scene_draw(uint32_t *ot, size_t count, uint16_t x, uint16_t y){
         return;
     }
 
+
+
     GPU_WAIT_CMD_READY();
     GP0_FILL(s_clear_color & 0x00FFFFFF,GPU_VRAM_XY(x,y),GPU_XY(SCREEN_W,SCREEN_H/2));
+
+    current_draw_mode = GPU_INVALID_MODE;
     GPU_WAIT_CMD_READY();
     GP0_FILL(s_clear_color & 0x00FFFFFF,GPU_VRAM_XY(x,y+SCREEN_H/2),GPU_XY(SCREEN_W,SCREEN_H/2));
     GPU_WAIT_CMD_READY();
