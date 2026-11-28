@@ -29,11 +29,11 @@ extern volatile bool release;
 
 void setup(void);
 
-void tick(int last_frame);
+void tick(int delta_frame);
 
 ACTOR *create_actor(uint32_t type, TRANSFORM initial_transform);
 
-void render_actor(ACTOR *actor);
+void render_actor(ACTOR *actor, int delta_frame);
 
 void destroy_actor(ACTOR *actor);
 

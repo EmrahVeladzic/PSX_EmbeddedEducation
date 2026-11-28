@@ -9,7 +9,7 @@ static uint32_t pool[2][POOL_WORDS];
 
 
 TRANSFORM camera = {
-    .translation = { 0, 0, 3000 },
+    .translation = { 0, 768, 3000 },
     .rotation    = { 4096, 0, 0, 0 },
     .scale       = { 4096, 4096, 4096 }
 };
@@ -60,31 +60,31 @@ void setup(void){
     s_clear_color = 0x505050;
 
     TRANSFORM skeleton = {
-        .translation = { -950, -6, -150 },
+        .translation = { -950, 0, -150 },
         .rotation    = { 0, 1060, 0, 3956 },      
         .scale       = { 4096, 4096, 4096 }
     };
 
     TRANSFORM raven = {
-        .translation = { 850, -393, -750 },
+        .translation = { 850, 0, -750 },
         .rotation    = { 0, -1891, 0, 3633 },      
-        .scale       = { 4096, 4096, 4096 }
+        .scale       = { 8192, 8192, 8192 }
     };
 
     TRANSFORM character = {
-    .translation = { 0, -74, 450 },
+    .translation = { 0, -0, 450 },
     .rotation    = { 0, -2494, 0, 3250},         
     .scale       = { 4096, 4096, 4096 }
     };
 
     TRANSFORM minion = {
-    .translation = { 950, -6, -150 },
+    .translation = { 950, 0, -150 },
     .rotation    = { 0, 3250, 0, 2494 },
     .scale       = { 4096, 4096, 4096 }
     };
 
     TRANSFORM flame = {
-    .translation = { 0, -256, 0},
+    .translation = { 0, 0, 0},
     .rotation    = { 0, 3250, 0, 2494 },
     .scale       = { 4096, 4096, 4096 }
     };
@@ -188,47 +188,67 @@ static void set_active_affine(RIG *rig, AFFINE parent_affine, uint8_t index){
 
     }
 
-
 }
 
-static uint16_t channel_factor(const uint8_t *frames, uint8_t count, uint8_t *cursor, uint8_t *next_out, int16_t local, int16_t fps){
- 
+
+static uint16_t channel_factor (uint8_t *frames, uint8_t count, uint8_t *cursor, uint8_t *next_out, uint8_t *r_frame){
+
     uint8_t current = *cursor;
-    uint8_t next = current + 1;
- 
-    if(next >= count){
-        next = 0;
+    if(current>=(count-1)){
+        current = 0;
+        *cursor = 0;
+        *r_frame=0;
     }
- 
+    uint8_t next = current+1;
+
+    uint8_t rel_fr = *r_frame;
+
     *next_out = next;
- 
-    int16_t gap = (int16_t)frames[next] - (int16_t)frames[current];
- 
-    if(gap < 0){
-        gap += fps;
+
+    uint8_t beg = frames[current];
+
+    uint8_t end = frames[next];
+
+
+    if(end<beg){end+=TARGET_FPS;}
+
+    if(rel_fr<beg){
+        rel_fr+=TARGET_FPS;
     }
- 
-    int16_t elapsed = local - (int16_t)frames[current];
- 
-    if(elapsed < 0){
-        elapsed += fps;
-    }
- 
-    if(elapsed >= gap){
-        *cursor = next;
+
+    if(rel_fr>=end){
+        *cursor=next;
         return 4096;
     }
- 
-    return (uint16_t)(elapsed * recip[gap]);
+
+
+    rel_fr-=beg;
+    end-=beg;
+
+
+    return (uint16_t)(rel_fr*recip[end]);
+
+
 }
- 
 
 
-void render_actor(ACTOR *actor){
+void render_actor(ACTOR *actor, int delta_frame){
+
+    int rng_switch = rand() & 0xFFF;
+
+    if(!rng_switch){
+        actor->anim_end=!actor->anim_start;
+    }
  
+    actor->relative_frame+=delta_frame;
+    while(actor->relative_frame>=TARGET_FPS){
+        actor->relative_frame-=TARGET_FPS;
+    }
+
+
     if(actor->texture && actor->texture->frames>0){
 
-        actor->tex_frame_counter ++;
+        actor->tex_frame_counter += delta_frame;
 
         if(actor->tex_frame_counter>actor->texture->f_swap){
             actor->tex_frame_counter=0;
@@ -262,74 +282,135 @@ void render_actor(ACTOR *actor){
  
     if(rig&&rig->joint_count>rig->root_index&&rig->joints){
  
-        if(actor->anim_select<rig->anim_count&&actor->animation_controller&&actor->animate){
+        if(actor->anim_start<rig->anim_count&&actor->anim_end<rig->anim_count&&actor->animation_controller&&actor->animate){
  
-            int16_t fps = rig->fps;
- 
-            int16_t local = (uint16_t)frame - (int16_t)actor->relative_start_frame;
- 
-            if(local < 0){
-                local += fps;
-            }
- 
+            bool all_done = true;
+
+
             for (size_t i = 0; i < rig->joint_count; i++)
             {
- 
-                const ANIM_TRACK *track = &rig->joints[i].tracks[actor->anim_select];
+
                 ANIM_CONTROLLER *ctrl = &actor->animation_controller[i];
+
+                ctrl->relative_frame+=delta_frame;
+
+                
+
+                if(ctrl->relative_frame>=TARGET_FPS){
+                    ctrl->relative_frame-=TARGET_FPS;
+                }
+
+                uint8_t target = ctrl->target_anim;
+ 
+                const ANIM_TRACK *c_track = &rig->joints[i].tracks[target];
+                const ANIM_TRACK *n_track = &rig->joints[i].tracks[actor->anim_end];
+
  
                 TRANSFORM inter = rig->joints[i].init_trans;
+                
+                TRANSFORM goal = rig->joints[i].init_trans;
  
-                uint8_t current;
-                uint8_t next;
-                uint16_t factor;
- 
-                if(track->t_count){
- 
-                    current = ctrl->t_current;
- 
-                    factor = channel_factor(track->frames, track->t_count, &ctrl->t_current, &next, local, fps);
- 
-                    if(factor >= 4096){
-                        inter.translation = track->translations[next];
+
+                uint8_t t_next = 0;
+                uint8_t r_next = 0;
+                uint8_t s_next = 0;
+                uint16_t t_factor = 0;
+                uint16_t r_factor = 0;
+                uint16_t s_factor = 0;
+
+
+                if(c_track->t_count && n_track->t_count){
+
+                    if(ctrl->trs_flag & 0x4){
+                        t_factor = 4096;
+                        t_next = 1;
                     }
                     else{
-                        inter.translation = interpolate_vec3(&track->translations[current], &track->translations[next], factor);
+                        t_factor = channel_factor(c_track->frames,c_track->t_count,&ctrl->t_current,&t_next,&ctrl->relative_frame);
+
+                        if(t_factor>=4096 && target!=actor->anim_end){
+                            ctrl->trs_flag |= 0x4;
+                        }
                     }
                 }
- 
-                if(track->r_count){
- 
-                    current = ctrl->r_current;
- 
-                    factor = channel_factor(track->frames + track->t_count, track->r_count, &ctrl->r_current, &next, local, fps);
- 
-                    if(factor >= 4096){
-                        inter.rotation = track->rotations[next];
+
+                if(c_track->r_count && n_track->r_count){
+
+                    if(ctrl->trs_flag & 0x2){
+                        r_factor = 4096;
+                        r_next = 1;
                     }
                     else{
-                        inter.rotation = interpolate_quat(&track->rotations[current], &track->rotations[next], factor);
+                        r_factor = channel_factor(c_track->frames+c_track->t_count,c_track->r_count,&ctrl->r_current,&r_next,&ctrl->relative_frame);
+
+                        if(r_factor>=4096 && target!=actor->anim_end){
+                            ctrl->trs_flag |= 0x2;
+                        }
                     }
                 }
- 
-                if(track->s_count){
- 
-                    current = ctrl->s_current;
- 
-                    factor = channel_factor(track->frames + track->t_count + track->r_count, track->s_count, &ctrl->s_current, &next, local, fps);
- 
-                    if(factor >= 4096){
-                        inter.scale = track->scales[next];
+
+                if(c_track->s_count && n_track->s_count){
+
+                    if(ctrl->trs_flag & 0x1){
+                        s_factor = 4096;
+                        s_next = 1;
                     }
                     else{
-                        inter.scale = interpolate_svec3(&track->scales[current], &track->scales[next], factor);
+                        s_factor = channel_factor(c_track->frames+c_track->t_count+c_track->r_count,c_track->s_count,&ctrl->s_current,&s_next,&ctrl->relative_frame);
+
+                        if(s_factor>=4096 && target!=actor->anim_end){
+                            ctrl->trs_flag |= 0x1;
+                        }
                     }
                 }
+       
+                if(ctrl->trs_flag==0x7){
+                    ctrl->target_anim=actor->anim_end;
+                    ctrl->trs_flag=0;
+                    ctrl->t_current=0;
+                    ctrl->r_current=0;
+                    ctrl->s_current=0;
+                    ctrl->relative_frame=0;
+                    c_track=n_track;
+                    t_next=1;
+                    r_next=1;
+                    s_next=1;
+                    t_factor=0;
+                    r_factor=0;
+                    s_factor=0;
+                }
+
+                target = ctrl->target_anim;
+
+                if(target!=actor->anim_end){
+                    all_done=false;
+
+                    goal.translation = n_track->translations[0];
+                    goal.rotation = n_track->rotations[0];
+                    goal.scale = n_track->scales[0];
+                }                   
+                else{
+                    goal.translation = n_track->translations[t_next];
+                    goal.rotation = n_track->rotations[r_next];
+                    goal.scale = n_track->scales[s_next];
+                } 
+
+                
+                inter.translation = interpolate_vec3(&c_track->translations[t_next-1],&goal.translation,t_factor);
+                inter.rotation = interpolate_quat(&c_track->rotations[r_next-1],&goal.rotation,r_factor);
+                inter.scale = interpolate_svec3(&c_track->scales[s_next-1],&goal.scale,s_factor);
+            
  
                 rig->joints[i].active_affine = to_affine(&inter);
  
             }
- 
+
+            if(all_done){
+                actor->anim_start=actor->anim_end;
+            }
+
+
+            
         }
         else{
  
@@ -368,7 +449,7 @@ void submit_scene(void){
 }
 
 
-void tick(int last_frame){
+void tick(int delta_frame){
 
     orbit_angle = (int16_t)((orbit_angle + 8) & 4095);   
     int16_t half = (int16_t)(orbit_angle >> 1);
@@ -380,7 +461,7 @@ void tick(int last_frame){
 
         if(scene_actors[i] && scene_actors[i]->tick){
 
-            scene_actors[i]->tick(scene_actors[i],last_frame);
+            scene_actors[i]->tick(scene_actors[i],delta_frame);
 
         }
 
@@ -408,7 +489,7 @@ void tick(int last_frame){
 
         if(scene_actors[i] && scene_actors[i]->asset && scene_actors[i]->asset->model && scene_actors[i]->asset->model->mesh_count && scene_actors[i]->asset->model->meshes){
 
-            render_actor(scene_actors[i]);
+            render_actor(scene_actors[i],delta_frame);
 
         }
 

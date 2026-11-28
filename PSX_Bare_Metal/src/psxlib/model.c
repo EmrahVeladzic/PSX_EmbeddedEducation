@@ -3,7 +3,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <unlocked.h>
-
+#include <region.h>
 
 static AST_Allocation* AssetBase = NULL;
 
@@ -251,137 +251,140 @@ AST_Allocation *load_asset(const char *path){
 
                                     fread(&temp_byte,1,1,file);
 
-                                    new_allc->model->skeletal_rig->fps = temp_byte;
-                                    
-                                    fail = false;
+                                    if(temp_byte==TARGET_FPS){
 
-                                    for (uint8_t i = 0; i < new_allc->model->skeletal_rig->joint_count; i++)
-                                    {
-                                        if(fail){break;}
-
-                                        fail = true;                                
+                                        new_allc->model->skeletal_rig->fps = temp_byte;
                                         
-                                        if(fread(&new_allc->model->skeletal_rig->joints[i].init_trans,26,1,file)==1){
-                                        
-                                            fread(&temp_byte,1,1,file);
+                                        fail = false;
 
-                                            new_allc->model->skeletal_rig->joints[i].child_count=temp_byte;
+                                        for (uint8_t i = 0; i < new_allc->model->skeletal_rig->joint_count; i++)
+                                        {
+                                            if(fail){break;}
 
-                                            temp_allc = attempt_allocation(temp_byte);
+                                            fail = true;                                
+                                            
+                                            if(fread(&new_allc->model->skeletal_rig->joints[i].init_trans,26,1,file)==1){
+                                            
+                                                fread(&temp_byte,1,1,file);
 
-                                            new_allc->model->skeletal_rig->joints[i].child_indices = temp_allc;
+                                                new_allc->model->skeletal_rig->joints[i].child_count=temp_byte;
 
-                                            if(fread(temp_allc,1,temp_byte,file)==temp_byte){
+                                                temp_allc = attempt_allocation(temp_byte);
 
-                                                temp_byte+=3;
-                                                temp_byte &= 0x3;
+                                                new_allc->model->skeletal_rig->joints[i].child_indices = temp_allc;
 
-                                                fseek(file,temp_byte? (4-temp_byte): 0,SEEK_CUR);
+                                                if(fread(temp_allc,1,temp_byte,file)==temp_byte){
 
-                                                temp_allc = attempt_allocation(new_allc->model->skeletal_rig->anim_count * sizeof(ANIM_TRACK));
+                                                    temp_byte+=3;
+                                                    temp_byte &= 0x3;
 
-                                                new_allc->model->skeletal_rig->joints[i].tracks = temp_allc;
+                                                    fseek(file,temp_byte? (4-temp_byte): 0,SEEK_CUR);
 
-                                                if(!temp_allc && !new_allc->model->skeletal_rig->anim_count){
-                                                    fail = false;
-                                                }
+                                                    temp_allc = attempt_allocation(new_allc->model->skeletal_rig->anim_count * sizeof(ANIM_TRACK));
 
-                                                if(temp_allc){
+                                                    new_allc->model->skeletal_rig->joints[i].tracks = temp_allc;
 
-                                                
-
-                                                    fail = false;
-
-                                                    for (uint8_t j = 0; j < new_allc->model->skeletal_rig->anim_count; j++)
-                                                    {
-
-                                                        if(fail){break;}
-                                                        
-                                                        fail = true;
-
-                                                        fseek(file,1,SEEK_CUR);
-
-                                                        fread(&temp_byte,1,1,file);
-                                                        
-                                                        new_allc->model->skeletal_rig->joints[i].tracks[j].t_count = temp_byte;
-
-                                                        fread(&temp_byte,1,1,file);
-                                                        
-                                                        new_allc->model->skeletal_rig->joints[i].tracks[j].r_count = temp_byte;
-
-                                                        fread(&temp_byte,1,1,file);
-                                                        
-                                                        new_allc->model->skeletal_rig->joints[i].tracks[j].s_count = temp_byte;
-
-                                                        temp_byte = new_allc->model->skeletal_rig->joints[i].tracks[j].t_count;
-
-                                                        temp_allc = attempt_allocation(temp_byte * sizeof(VEC3));
-
-                                                        if(fread(temp_allc,sizeof(VEC3),temp_byte,file)!=temp_byte){
-                                                            break;
-                                                        }
-
-                                                        new_allc->model->skeletal_rig->joints[i].tracks[j].translations = temp_allc;
-
-                                                        temp_ushort = temp_byte;
-
-                                                        temp_byte = new_allc->model->skeletal_rig->joints[i].tracks[j].r_count;
-
-                                                        temp_allc = attempt_allocation(temp_byte * sizeof(QUAT));
-
-                                                        if(fread(temp_allc,sizeof(QUAT),temp_byte,file)!=temp_byte){
-                                                            break;
-                                                        }
-
-                                                        new_allc->model->skeletal_rig->joints[i].tracks[j].rotations = temp_allc;
-
-                                                        temp_ushort += temp_byte;
-
-                                                        temp_byte = new_allc->model->skeletal_rig->joints[i].tracks[j].s_count;
-                                                        
-                                                        temp_allc = attempt_allocation(temp_byte * sizeof(SVEC3));
-
-                                                        if(fread(temp_allc,sizeof(SVEC3),temp_byte,file)!=temp_byte){
-                                                            break;
-                                                        }
-
-                                                        new_allc->model->skeletal_rig->joints[i].tracks[j].scales = temp_allc;
-
-
-                                                        temp_ushort += temp_byte;
-                                                        
-                                                        temp_allc = attempt_allocation(temp_ushort);
-
-                                                        if(fread(temp_allc,1,temp_ushort,file)==temp_ushort){
-
-
-                                                            new_allc->model->skeletal_rig->joints[i].tracks[j].frames = temp_allc;
-
-                                                            temp_ushort += (temp_byte*2);
-                                                            
-
-                                                            temp_ushort &= 0x3;
-
-                                                            fseek(file,temp_ushort? (4-temp_ushort):0, SEEK_CUR);
-
-                                                            fail = false;
-
-                                                        }
-
-
-
-                                                        
+                                                    if(!temp_allc && !new_allc->model->skeletal_rig->anim_count){
+                                                        fail = false;
                                                     }
-                                                
+
+                                                    if(temp_allc){
+
+                                                    
+
+                                                        fail = false;
+
+                                                        for (uint8_t j = 0; j < new_allc->model->skeletal_rig->anim_count; j++)
+                                                        {
+
+                                                            if(fail){break;}
+                                                            
+                                                            fail = true;
+
+                                                            fseek(file,1,SEEK_CUR);
+
+                                                            fread(&temp_byte,1,1,file);
+                                                            
+                                                            new_allc->model->skeletal_rig->joints[i].tracks[j].t_count = temp_byte;
+
+                                                            fread(&temp_byte,1,1,file);
+                                                            
+                                                            new_allc->model->skeletal_rig->joints[i].tracks[j].r_count = temp_byte;
+
+                                                            fread(&temp_byte,1,1,file);
+                                                            
+                                                            new_allc->model->skeletal_rig->joints[i].tracks[j].s_count = temp_byte;
+
+                                                            temp_byte = new_allc->model->skeletal_rig->joints[i].tracks[j].t_count;
+
+                                                            temp_allc = attempt_allocation(temp_byte * sizeof(VEC3));
+
+                                                            if(fread(temp_allc,sizeof(VEC3),temp_byte,file)!=temp_byte){
+                                                                break;
+                                                            }
+
+                                                            new_allc->model->skeletal_rig->joints[i].tracks[j].translations = temp_allc;
+
+                                                            temp_ushort = temp_byte;
+
+                                                            temp_byte = new_allc->model->skeletal_rig->joints[i].tracks[j].r_count;
+
+                                                            temp_allc = attempt_allocation(temp_byte * sizeof(QUAT));
+
+                                                            if(fread(temp_allc,sizeof(QUAT),temp_byte,file)!=temp_byte){
+                                                                break;
+                                                            }
+
+                                                            new_allc->model->skeletal_rig->joints[i].tracks[j].rotations = temp_allc;
+
+                                                            temp_ushort += temp_byte;
+
+                                                            temp_byte = new_allc->model->skeletal_rig->joints[i].tracks[j].s_count;
+                                                            
+                                                            temp_allc = attempt_allocation(temp_byte * sizeof(SVEC3));
+
+                                                            if(fread(temp_allc,sizeof(SVEC3),temp_byte,file)!=temp_byte){
+                                                                break;
+                                                            }
+
+                                                            new_allc->model->skeletal_rig->joints[i].tracks[j].scales = temp_allc;
+
+
+                                                            temp_ushort += temp_byte;
+                                                            
+                                                            temp_allc = attempt_allocation(temp_ushort);
+
+                                                            if(fread(temp_allc,1,temp_ushort,file)==temp_ushort){
+
+
+                                                                new_allc->model->skeletal_rig->joints[i].tracks[j].frames = temp_allc;
+
+                                                                temp_ushort += (temp_byte*2);
+                                                                
+
+                                                                temp_ushort &= 0x3;
+
+                                                                fseek(file,temp_ushort? (4-temp_ushort):0, SEEK_CUR);
+
+                                                                fail = false;
+
+                                                            }
+
+
+
+                                                            
+                                                        }
+                                                    
+                                                    }
+                                                    
+
                                                 }
-                                                
 
                                             }
 
                                         }
-
-                                    }
                                     
+                                    }
                                 }
                             }
 

@@ -15,11 +15,12 @@ int main(void){
 
     set_interrupt_channel(I_MASK_VBLANK,true);
 
-
-
     for (int f = last_frame;; f = get_frame()){
         
-        tick(last_frame);
+        int delta = f - last_frame;
+        if(delta<0){delta+=TARGET_FPS;}
+
+        tick(delta);
         last_frame = f;
 
         DMA_SYNC(DMA_CH_GPU);

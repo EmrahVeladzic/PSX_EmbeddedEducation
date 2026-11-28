@@ -12,7 +12,7 @@ ACTOR *create_specific_actor(uint32_t type){
     {
         case A_TYP_RAVEN :{
             out = malloc(sizeof(ACTOR));
-            if(out){out->tick=NULL;out->animate=true;out->anim_select=3;}
+            if(out){out->tick=NULL;out->animate=true;}
             a_path = "ASSETS/RAVEN.AST";
             t_path = "ASSETS/RAVEN.RPF";
             break;
@@ -20,7 +20,7 @@ ACTOR *create_specific_actor(uint32_t type){
 
         case A_TYP_PLAYER :{
             out = malloc(sizeof(ACTOR));
-            if(out){out->tick=NULL;out->animate=true;out->anim_select=0;}
+            if(out){out->tick=NULL;out->animate=true;}
             a_path = "ASSETS/CHARA.AST";
             t_path = "ASSETS/CHARA.RPF";
             break;
@@ -28,7 +28,7 @@ ACTOR *create_specific_actor(uint32_t type){
 
         case A_TYP_SKELETON :{
             out = malloc(sizeof(ACTOR));
-            if(out){out->tick=NULL;out->animate=true;out->anim_select=0;}
+            if(out){out->tick=NULL;out->animate=true;}
             a_path = "ASSETS/SKELE.AST";
             t_path = "ASSETS/SKELE.RPF";
             break;
@@ -36,15 +36,15 @@ ACTOR *create_specific_actor(uint32_t type){
 
         case A_TYP_MINION :{
             out = malloc(sizeof(ACTOR));
-            if(out){out->tick=NULL;out->animate=true;out->anim_select=1;}
-            a_path = "ASSETS/SKELE.AST";
-            t_path = "ASSETS/SKELE.RPF";
+            if(out){out->tick=NULL;out->animate=true;}
+            a_path = "ASSETS/CAT.AST";
+            t_path = "ASSETS/CAT.RPF";
             break;
         }
 
         case A_TYP_FLAME :{
             out = malloc(sizeof(ACTOR));
-            if(out){out->tick=NULL;out->animate=false;out->anim_select=0;}
+            if(out){out->tick=NULL;out->animate=false;}
             a_path = "ASSETS/FLAME.AST";
             t_path = "ASSETS/FLAME.RPF";
             break;
@@ -66,9 +66,13 @@ ACTOR *create_specific_actor(uint32_t type){
         out->tex_frame_counter=0;
         out->texture_frame=0;
 
+        out->anim_start=0;
+        out->anim_end=0;
+
         out->type = type;
         out->state = 0;
-        out->relative_start_frame = get_frame();
+
+        out->relative_frame = 0;
 
         bool fail = false;
         if(a_path){
@@ -81,6 +85,7 @@ ACTOR *create_specific_actor(uint32_t type){
             }
 
             else if(out->asset->model&&out->asset->model->skeletal_rig&&out->asset->model->skeletal_rig->joints&&out->asset->model->skeletal_rig->anim_count&&out->asset->model->skeletal_rig->joint_count){
+                
                 out->animation_controller = malloc(out->asset->model->skeletal_rig->joint_count*sizeof(ANIM_CONTROLLER));
 
                 if(!out->animation_controller){
@@ -93,6 +98,9 @@ ACTOR *create_specific_actor(uint32_t type){
                         out->animation_controller[k].t_current=0;
                         out->animation_controller[k].r_current=0;
                         out->animation_controller[k].s_current=0;
+                        out->animation_controller[k].target_anim=out->anim_end;
+                        out->animation_controller[k].relative_frame=out->relative_frame;
+                        out->animation_controller[k].trs_flag=0;
 
                     }
                 }

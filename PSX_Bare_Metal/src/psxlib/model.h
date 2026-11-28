@@ -80,6 +80,10 @@ typedef struct anim_ctrl
     uint8_t t_current;
     uint8_t r_current;
     uint8_t s_current;
+    uint8_t target_anim;
+    uint8_t relative_frame;
+    uint8_t trs_flag;
+
 }ANIM_CONTROLLER;
 
 
