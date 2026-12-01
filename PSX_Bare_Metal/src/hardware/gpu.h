@@ -126,6 +126,8 @@ typedef enum gpu_bpp : uint8_t {
 
 extern uint32_t s_clear_color;
 
+extern volatile bool second_framebuffer;
+
 
 void gpu_irq(void);
 

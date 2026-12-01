@@ -49,14 +49,12 @@ ACTOR *create_specific_actor(uint32_t type){
             t_path = "ASSETS/FLAME.RPF";
             break;
         }
-        
         default: {
             out = malloc(sizeof(ACTOR));
             if(out){out->tick=NULL;out->animate=false;}
             break;
         }
     }
-    
     if(out){
 
         out->asset = NULL;
@@ -85,7 +83,6 @@ ACTOR *create_specific_actor(uint32_t type){
             }
 
             else if(out->asset->model&&out->asset->model->skeletal_rig&&out->asset->model->skeletal_rig->joints&&out->asset->model->skeletal_rig->anim_count&&out->asset->model->skeletal_rig->joint_count){
-                
                 out->animation_controller = malloc(out->asset->model->skeletal_rig->joint_count*sizeof(ANIM_CONTROLLER));
 
                 if(!out->animation_controller){
@@ -93,15 +90,17 @@ ACTOR *create_specific_actor(uint32_t type){
                 }
                 else{
 
-                    for (uint8_t k = 0; k < out->asset->model->skeletal_rig->joint_count; k++)
+                    RIG *rig = out->asset->model->skeletal_rig;
+
+                    for (uint8_t k = 0; k < rig->joint_count; k++)
                     {
                         out->animation_controller[k].t_current=0;
                         out->animation_controller[k].r_current=0;
                         out->animation_controller[k].s_current=0;
                         out->animation_controller[k].target_anim=out->anim_end;
                         out->animation_controller[k].relative_frame=out->relative_frame;
-                        out->animation_controller[k].trs_flag=0;
-
+                        out->animation_controller[k].blend_from=rig->joints[k].init_trans;
+                        out->animation_controller[k].blending=false;
                     }
                 }
             }
@@ -119,7 +118,7 @@ ACTOR *create_specific_actor(uint32_t type){
 
         if(fail){
             destroy_actor(out);
-            out = NULL;           
+            out = NULL;
         }
 
 

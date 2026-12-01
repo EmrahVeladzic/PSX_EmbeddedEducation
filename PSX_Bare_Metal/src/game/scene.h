@@ -2,8 +2,6 @@
 #define SCENE_H
 
 #include <stdint.h>
-#include <gte.h>
-#include <region.h>
 
 #include <scene.h>
 #include <stdlib.h>
@@ -22,8 +20,6 @@
 void vblank_irq(void);
 
 int get_frame(void);
-
-extern volatile bool second_framebuffer;
 
 extern volatile bool release;
 

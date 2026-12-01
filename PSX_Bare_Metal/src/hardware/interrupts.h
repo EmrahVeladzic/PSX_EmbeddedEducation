@@ -5,9 +5,10 @@
 #include <mmio.h>
 
 #define I_MASK 0x1F801074
+#define I_STAT 0x1F801070
 
 
-typedef enum i_msk{
+typedef enum i_msk : uint32_t{
     I_MASK_NONE = 0x000,
     I_MASK_VBLANK = 0x001,
     I_MASK_GPU = 0x002,
@@ -27,6 +28,8 @@ void enter_crit_section(void);
 void exit_crit_section(void);
 
 void set_interrupt_channel(INTERRUPT_MASK_CHANNEL channel, bool state);
+
+void clear_irq(INTERRUPT_MASK_CHANNEL channel);
 
 void generic_irq_test(void);
 

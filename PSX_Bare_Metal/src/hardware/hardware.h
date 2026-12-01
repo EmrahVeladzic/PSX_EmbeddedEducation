@@ -1,11 +1,13 @@
 #ifndef HARDWARE_H
 #define HARDWARE_H
 
+#include <region.h>
 #include <dma.h>
 #include <cdrom.h>
 #include <spu.h>
 #include <gpu.h>
 #include <gte.h>
+#include <sio.h>
 #include <interrupts.h>
 
 

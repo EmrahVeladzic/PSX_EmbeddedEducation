@@ -6,6 +6,7 @@
 .globl gpu_interrupt
 .globl vblank_interrupt
 .globl spu_interrupt
+.globl sio0_interrupt 
 
 vblank_interrupt:
     addiu  $sp, $sp, -24
@@ -73,6 +74,20 @@ spu_interrupt:
     lui    $t0, 0x1F80
     ori    $t0, $t0, 0x1070
     li     $t1, 0xFFFFFDFF
+    sw     $t1, 0($t0)
+    jr     $ra
+    nop
+
+sio0_interrupt:
+    addiu  $sp, $sp, -24
+    sw     $ra, 16($sp)  
+    jal    sio0_irq
+    nop
+    lw     $ra, 16($sp)
+    addiu  $sp, $sp, 24
+    lui    $t0, 0x1F80
+    ori    $t0, $t0, 0x1070
+    li     $t1, 0xFFFFFF7F
     sw     $t1, 0($t0)
     jr     $ra
     nop

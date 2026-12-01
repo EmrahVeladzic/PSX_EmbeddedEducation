@@ -72,6 +72,15 @@ nop
 jal   spu_interrupt
 nop
 not_spu:
+andi  $t3, $s0, 0x0080
+beqz  $t3, not_sio0
+nop
+jal   sio0_interrupt
+nop
+
+
+
+not_sio0:
 
 lw    $s0, 80($sp)
 lw    $t0, 76($sp)

@@ -13,12 +13,63 @@ int main(void){
 
     int last_frame = get_frame();
 
+    sio_init();
+
     set_interrupt_channel(I_MASK_VBLANK,true);
 
     for (int f = last_frame;; f = get_frame()){
         
         int delta = f - last_frame;
         if(delta<0){delta+=TARGET_FPS;}
+
+        set_interrupt_channel(I_MASK_CTRL_MEM,false);
+        _MMIO16(SIO_CONTROL_REGISTER(0)) = 0;
+        clear_irq(I_MASK_CTRL_MEM);
+
+        if(payload_byte_counter==1 && (cached_id>>8)==0x5A){
+
+            uint8_t temp_input = _MMIO8(SIO_DATA_REGISTER(0));
+
+            if(cached_id==CONTROLLER_DIGITAL){
+                input[input_w_index].buttons.raw |= ((uint8_t)~temp_input)<<8;
+            }
+            else{
+                if(temp_input>DEADZONE_MIN && temp_input<DEADZONE_MAX){temp_input=0x80;}
+                input[input_w_index].ly = temp_input;
+            }
+
+
+            input[input_w_index].id = cached_id;
+        }
+
+        while(_MMIO32(SIO_STATUS_REGISTER(0)) & 0x2){
+            (void)_MMIO8(SIO_DATA_REGISTER(0));
+        }
+
+        payload_byte_counter = 0;
+        cached_id = CONTROLLER_NONE;
+
+        input[((input_w_index+2)&0x3)].id=CONTROLLER_NONE;
+        input_w_index = (input_w_index+1)&0x3;
+
+
+        input[input_w_index].id = CONTROLLER_NONE;
+        input[input_w_index].buttons.raw = 0;
+        input[input_w_index].rx = 0x80;
+        input[input_w_index].ry = 0x80;
+        input[input_w_index].lx = 0x80;
+        input[input_w_index].ly = 0x80;
+
+        set_interrupt_channel(I_MASK_CTRL_MEM,true);
+
+        uint16_t req = SIO_TX_ENABLE | SIO_DTR | SIO_RX_ENABLE | SIO_ACK | SIO_DSRIEN;
+
+        if(input_w_index & 0x1){
+            req |= SIO0_AB_PORT;
+        }
+
+        _MMIO16(SIO_CONTROL_REGISTER(0)) = req;
+        _MMIO8(SIO_DATA_REGISTER(0)) = SIO_ADDR_CONTROLLER;
 
         tick(delta);
         last_frame = f;
@@ -51,6 +102,8 @@ int main(void){
         submit_scene();
 
         second_framebuffer=!second_framebuffer;
+
+
     }
     
 

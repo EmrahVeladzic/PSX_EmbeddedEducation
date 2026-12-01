@@ -102,7 +102,7 @@ typedef struct draw_ctx{
 }DRAW_CTX;
 
 
-extern const uint16_t rsqrt_tab[257];
+extern const uint16_t rsqrt_tab[385];
 
 void load_affine(const AFFINE *aff);
 
@@ -131,5 +131,9 @@ VEC3 interpolate_vec3(const VEC3 *a, const VEC3 *b, uint16_t factor);
 SVEC3 interpolate_svec3(const SVEC3 *a, const SVEC3 *b, uint16_t factor);
 
 QUAT interpolate_quat(const QUAT *a, const QUAT *b, uint16_t factor);
+
+uint32_t svec3_sqr_distance(const SVEC3 *a, const SVEC3 *b);
+
+uint32_t sqr_magnitude(const SVEC3 *vec);
 
 #endif

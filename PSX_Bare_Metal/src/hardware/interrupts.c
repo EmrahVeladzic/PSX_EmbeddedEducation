@@ -31,6 +31,11 @@ void set_interrupt_channel(INTERRUPT_MASK_CHANNEL channel, bool state){
     }
 }
 
+void clear_irq(INTERRUPT_MASK_CHANNEL channel){
+
+    _MMIO32(I_STAT)= ~channel;
+
+}
 
 
 char *ram_debug(const char *msg, bool isr){

@@ -10,11 +10,15 @@
 .globl interpolate_vec3
 .globl interpolate_svec3
 .globl interpolate_quat
+.globl sqr_magnitude
 
 .text
 
 .set RSQRT_SHIFT, 3
-.set RSQRT_COUNT, ((2048) >> RSQRT_SHIFT) + 1
+.set RSQRT_ONE,   4096
+.set RSQRT_BASE,  (RSQRT_ONE >> 2)
+.set RSQRT_COUNT, ((RSQRT_ONE - RSQRT_BASE) >> RSQRT_SHIFT) + 1
+
 .set OT_SLOTS, 2048
 
 .set GTE_RT_IR,     0x049E012
@@ -24,6 +28,7 @@
 .set GTE_NCLIP, 0x1400006
 .set GTE_INTPL, 0x0980011
 .set GTE_GPF,   0x0198003D
+.set GTE_SQR, 0x0A00428
 
 load_transform:
 
@@ -674,7 +679,7 @@ q_no_flip:
     sra  $t8, $t8, 12   #n2 = |q|^2 = x^2 + y^2 + z^2 + w^2
 
 
-    addiu $t8, $t8, -2048
+    subu $t8, $t8, RSQRT_BASE
     sra   $t8, $t8, RSQRT_SHIFT  #reciprocal square root index
 
     bgez $t8, q_upper_clamp
@@ -725,3 +730,29 @@ q_clamped:
     move $v0, $a0
  
 
+
+sqr_magnitude:
+
+    lh $t0, 0($a1)
+    lh $t1, 2($a1)
+    lh $t2, 4($a1)
+
+    mtc2 $t0, $9
+    mtc2 $t1, $10
+    mtc2 $t2, $11
+
+    nop
+    nop
+
+    cop2 GTE_SQR
+
+    mfc2 $t0, $25
+    mfc2 $t1, $26
+    mfc2 $t2, $27
+
+    addu $t0, $t0, $t1  
+    addu $t0, $t0, $t2
+
+    addu $t0, $t0, $t1
+    jr   $ra
+    addu $v0, $t0, $t2
